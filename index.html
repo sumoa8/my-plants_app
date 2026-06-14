@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MY PLANTS">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+  <title>MY PLANTS</title>
+  <style>
+    /* ========== RESET & BASE ========== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1c1c1e;
+      --surface2: #2c2c2e;
+      --surface3: #3a3a3c;
+      --accent: #86efac;
+      --accent2: #4ade80;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --text: #f5f5f5;
+      --text2: #a1a1aa;
+      --text3: #71717a;
+      --border: #3a3a3c;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body {
+      height: 100%; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+      font-size: 16px; line-height: 1.5; overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; display: block; }
+    button { cursor: pointer; border: none; background: none; color: inherit; font: inherit; }
+    input, textarea, select { font: inherit; color: inherit; background: none; border: none; outline: none; }
+
+    /* ========== LAYOUT ========== */
+    #app { display: flex; flex-direction: column; height: 100%; }
+    #main-content {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      padding: calc(var(--safe-top) + 76px) 0 calc(var(--safe-bottom) + 90px);
+      -webkit-overflow-scrolling: touch;
+    }
+    .page { display: none; padding: 0 16px; }
+    .page.active { display: block; }
+
+    /* ========== HEADER ========== */
+    #header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: calc(var(--safe-top) + 10px) 16px 10px;
+      background: rgba(15,15,15,0.92); backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    #header .brand {
+      font-family: 'Cormorant Garamond', 'Optima', 'Palatino Linotype', Georgia, serif;
+      font-size: 13px; font-weight: 300; letter-spacing: 0.28em;
+      color: var(--text3); text-transform: uppercase;
+    }
+    #header h1 {
+      font-family: 'Cormorant Garamond', 'Optima', 'Palatino Linotype', Georgia, serif;
+      font-size: 26px; font-weight: 300; letter-spacing: 0.12em;
+      color: var(--accent); line-height: 1.15;
+      text-transform: uppercase;
+    }
+
+    /* ========== BOTTOM NAV ========== */
+    #bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+      display: flex; padding: 8px 0 calc(var(--safe-bottom) + 8px);
+      background: rgba(28,28,30,0.95); backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+    }
+    .nav-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      gap: 3px; padding: 4px; color: var(--text3); transition: color .2s;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn svg { width: 24px; height: 24px; }
+    .nav-btn span { font-size: 10px; font-weight: 500; }
+
+    /* ========== CARDS ========== */
+    .card {
+      background: var(--surface); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 12px;
+    }
+    .card-sm {
+      background: var(--surface); border-radius: var(--radius-sm);
+      padding: 12px; margin-bottom: 10px;
+    }
+
+    /* ========== TODAY PAGE ========== */
+    .today-header { margin-bottom: 20px; }
+    .today-date { font-size: 28px; font-weight: 700; }
+    .today-sub { font-size: 14px; color: var(--text3); }
+    .today-section-title {
+      font-size: 13px; font-weight: 600; color: var(--text3);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      margin: 20px 0 10px;
+    }
+    .water-card {
+      background: var(--surface); border-radius: var(--radius);
+      padding: 14px 16px; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 14px;
+      border: 1.5px solid transparent; transition: border-color .2s, opacity .2s;
+    }
+    .water-card.done { opacity: 0.5; border-color: var(--accent); }
+    .water-card.urgent { border-color: var(--danger); }
+    .water-card-thumb {
+      width: 48px; height: 48px; border-radius: 10px;
+      background: var(--surface2); overflow: hidden; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .water-card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .water-card-info { flex: 1; min-width: 0; }
+    .water-card-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .water-card-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+    .water-card-overdue { font-size: 11px; color: var(--danger); font-weight: 600; }
+    .water-btn {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--surface2); transition: background .2s, transform .1s;
+    }
+    .water-btn.done { background: var(--accent2); }
+    .water-btn:active { transform: scale(0.9); }
+    .water-btn svg { width: 22px; height: 22px; }
+    .empty-state {
+      text-align: center; padding: 48px 24px; color: var(--text3);
+    }
+    .empty-state .emoji { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    /* ========== PLANT LIST PAGE ========== */
+    .location-group { margin-bottom: 24px; }
+    .location-title {
+      font-size: 13px; font-weight: 600; color: var(--text2);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+    }
+    .location-count {
+      background: var(--surface2); border-radius: 20px;
+      padding: 2px 8px; font-size: 11px; color: var(--text3); font-weight: 400;
+    }
+    .plant-card {
+      background: var(--surface); border-radius: var(--radius);
+      padding: 14px 16px; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 14px;
+      transition: background .15s;
+    }
+    .plant-card:active { background: var(--surface2); }
+    .plant-thumb {
+      width: 52px; height: 52px; border-radius: 12px;
+      background: var(--surface2); overflow: hidden; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 24px;
+    }
+    .plant-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .plant-info { flex: 1; min-width: 0; }
+    .plant-name { font-size: 16px; font-weight: 600; }
+    .plant-species { font-size: 13px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .plant-tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .tag {
+      font-size: 11px; padding: 2px 8px; border-radius: 20px;
+      background: var(--surface2); color: var(--text3);
+    }
+    .tag.water { background: rgba(134,239,172,0.15); color: var(--accent); }
+    .plant-chevron { color: var(--text3); }
+    .fab {
+      position: fixed; bottom: calc(var(--safe-bottom) + 96px); right: 20px;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: var(--accent2); color: #0f0f0f;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 20px rgba(74,222,128,0.4);
+      font-size: 28px; font-weight: 300; z-index: 50;
+      transition: transform .1s;
+    }
+    .fab:active { transform: scale(0.93); }
+
+    /* ========== MODAL ========== */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+      display: flex; align-items: flex-end;
+      opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-sheet {
+      width: 100%; background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      max-height: 92vh; overflow-y: auto;
+      transform: translateY(100%); transition: transform .3s cubic-bezier(0.32,0.72,0,1);
+      padding-bottom: calc(var(--safe-bottom) + 24px);
+    }
+    .modal-overlay.open .modal-sheet { transform: translateY(0); }
+    .modal-handle {
+      width: 40px; height: 4px; border-radius: 2px;
+      background: var(--surface3); margin: 12px auto 4px;
+    }
+    .modal-header {
+      padding: 16px 20px; display: flex;
+      align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 18px; font-weight: 700; }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--surface2); display: flex; align-items: center; justify-content: center;
+      color: var(--text2);
+    }
+    .modal-body { padding: 20px; }
+
+    /* ========== PLANT DETAIL MODAL ========== */
+    .detail-hero {
+      width: 100%; height: 220px; border-radius: var(--radius);
+      background: var(--surface2); overflow: hidden; margin-bottom: 16px;
+      position: relative;
+    }
+    .detail-hero img { width: 100%; height: 100%; object-fit: cover; }
+    .detail-hero-empty {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center; font-size: 64px;
+    }
+    .detail-name { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+    .detail-species { font-size: 15px; color: var(--text3); margin-bottom: 16px; }
+    .detail-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;
+    }
+    .detail-stat {
+      background: var(--surface2); border-radius: var(--radius-sm);
+      padding: 12px; text-align: center;
+    }
+    .detail-stat-val { font-size: 20px; font-weight: 700; color: var(--accent); }
+    .detail-stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+    .detail-section { margin-bottom: 20px; }
+    .detail-section-title {
+      font-size: 13px; font-weight: 600; color: var(--text3);
+      text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;
+    }
+    .spec-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .spec-row:last-child { border-bottom: none; }
+    .spec-label { color: var(--text3); }
+    .spec-val { font-weight: 500; }
+
+    /* ========== GROWTH GALLERY ========== */
+    .gallery-scroll {
+      display: flex; gap: 10px; overflow-x: auto;
+      scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+      padding-bottom: 8px; margin: 0 -20px; padding-left: 20px; padding-right: 20px;
+    }
+    .gallery-scroll::-webkit-scrollbar { display: none; }
+    .gallery-item {
+      flex-shrink: 0; width: 160px; scroll-snap-align: start;
+      border-radius: var(--radius-sm); overflow: hidden;
+      position: relative; background: var(--surface2);
+    }
+    .gallery-item img { width: 160px; height: 160px; object-fit: cover; }
+    .gallery-item-date {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 20px 8px 6px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.7));
+      font-size: 11px; color: white;
+    }
+    .gallery-add-btn {
+      flex-shrink: 0; width: 160px; height: 160px;
+      border-radius: var(--radius-sm); border: 2px dashed var(--surface3);
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 8px; color: var(--text3); font-size: 13px;
+      scroll-snap-align: start;
+    }
+
+    /* ========== LOG SECTION ========== */
+    .log-item {
+      display: flex; gap: 12px; padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-dot {
+      width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0;
+    }
+    .log-dot.water { background: var(--accent); }
+    .log-dot.memo { background: var(--warn); }
+    .log-dot.repot { background: #a78bfa; }
+    .log-text { font-size: 14px; flex: 1; }
+    .log-date { font-size: 12px; color: var(--text3); margin-top: 2px; }
+    .log-type { font-size: 11px; color: var(--text3); }
+
+    .detail-actions {
+      display: flex; gap: 10px; margin-bottom: 20px;
+    }
+    .detail-action-btn {
+      flex: 1; padding: 12px; border-radius: var(--radius-sm);
+      background: var(--surface2); font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background .15s;
+    }
+    .detail-action-btn:active { background: var(--surface3); }
+    .detail-action-btn.primary { background: rgba(134,239,172,0.15); color: var(--accent); }
+    .detail-action-btn.danger { background: rgba(248,113,113,0.1); color: var(--danger); }
+
+    /* ========== FORM PAGE ========== */
+    .form-section { margin-bottom: 24px; }
+    .form-section-title {
+      font-size: 13px; font-weight: 600; color: var(--text3);
+      text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-label { font-size: 13px; color: var(--text2); margin-bottom: 6px; display: block; }
+    .form-input {
+      width: 100%; padding: 13px 16px; border-radius: var(--radius-sm);
+      background: var(--surface2); border: 1.5px solid transparent;
+      font-size: 15px; color: var(--text); transition: border-color .2s;
+    }
+    .form-input:focus { border-color: var(--accent); }
+    .form-input::placeholder { color: var(--text3); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-select {
+      width: 100%; padding: 13px 16px; border-radius: var(--radius-sm);
+      background: var(--surface2); border: 1.5px solid transparent;
+      font-size: 15px; color: var(--text); transition: border-color .2s;
+      -webkit-appearance: none; appearance: none;
+    }
+    .form-select:focus { border-color: var(--accent); }
+    .location-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .location-chip {
+      padding: 8px 16px; border-radius: 20px;
+      background: var(--surface2); font-size: 14px;
+      border: 1.5px solid transparent; transition: all .15s;
+    }
+    .location-chip.selected { border-color: var(--accent); color: var(--accent); background: rgba(134,239,172,0.1); }
+    .form-submit {
+      width: 100%; padding: 16px; border-radius: var(--radius);
+      background: var(--accent2); color: #0f0f0f; font-size: 16px; font-weight: 700;
+      margin-top: 8px; transition: transform .1s, opacity .1s;
+    }
+    .form-submit:active { transform: scale(0.98); opacity: 0.9; }
+    .form-delete {
+      width: 100%; padding: 14px; border-radius: var(--radius);
+      background: rgba(248,113,113,0.1); color: var(--danger); font-size: 15px; font-weight: 600;
+      margin-top: 10px;
+    }
+
+    /* ========== LOCATIONS PAGE ========== */
+    .loc-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; background: var(--surface); border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+    }
+    .loc-item-name { font-size: 16px; font-weight: 500; }
+    .loc-item-count { font-size: 13px; color: var(--text3); }
+    .loc-delete-btn { color: var(--danger); padding: 6px; }
+    .add-loc-row { display: flex; gap: 10px; margin-top: 16px; }
+    .add-loc-input {
+      flex: 1; padding: 12px 16px; border-radius: var(--radius-sm);
+      background: var(--surface2); border: 1.5px solid var(--border);
+      font-size: 15px; color: var(--text);
+    }
+    .add-loc-btn {
+      padding: 12px 20px; border-radius: var(--radius-sm);
+      background: var(--accent2); color: #0f0f0f; font-size: 15px; font-weight: 600;
+    }
+
+    /* ========== MAP PAGE ========== */
+    .map-container {
+      background: var(--surface); border-radius: var(--radius); padding: 16px;
+      margin-bottom: 16px; overflow: hidden;
+    }
+    #species-chart {
+      width: 100%; position: relative;
+      background: var(--surface2); border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .chart-svg { display: block; }
+    .chart-dot {
+      cursor: pointer; transition: r .2s;
+    }
+    .chart-dot:hover { r: 9; }
+    .map-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .map-legend-item {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--text2); background: var(--surface2);
+      padding: 6px 12px; border-radius: 20px;
+    }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .chart-tooltip {
+      position: absolute; background: var(--surface); border-radius: var(--radius-sm);
+      padding: 10px 14px; font-size: 13px; pointer-events: none;
+      border: 1px solid var(--border); z-index: 10; min-width: 140px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      opacity: 0; transition: opacity .15s;
+    }
+    .chart-tooltip.visible { opacity: 1; }
+    .tooltip-name { font-weight: 600; margin-bottom: 4px; }
+    .tooltip-line { color: var(--text3); font-size: 12px; }
+    .map-axis-label { font-size: 11px; color: var(--text3); text-align: center; margin-top: 4px; }
+    .map-y-label {
+      position: absolute; left: -28px; top: 50%;
+      transform: translateY(-50%) rotate(-90deg);
+      font-size: 11px; color: var(--text3); white-space: nowrap;
+    }
+
+    /* ========== LOG PAGE ========== */
+    .log-page-item {
+      background: var(--surface); border-radius: var(--radius-sm);
+      padding: 14px 16px; margin-bottom: 10px;
+    }
+    .log-page-header { display: flex; justify-content: space-between; align-items: flex-start; }
+    .log-page-plant { font-size: 15px; font-weight: 600; }
+    .log-page-date { font-size: 12px; color: var(--text3); }
+    .log-page-type {
+      font-size: 11px; padding: 2px 8px; border-radius: 20px; margin-top: 4px; display: inline-block;
+    }
+    .log-page-type.water { background: rgba(134,239,172,0.15); color: var(--accent); }
+    .log-page-type.memo { background: rgba(251,191,36,0.15); color: var(--warn); }
+    .log-page-type.repot { background: rgba(167,139,250,0.15); color: #a78bfa; }
+    .log-page-note { font-size: 13px; color: var(--text2); margin-top: 6px; }
+
+    /* ========== MEMO MODAL ========== */
+    .memo-type-row { display: flex; gap: 10px; margin-bottom: 16px; }
+    .memo-type-btn {
+      flex: 1; padding: 10px; border-radius: var(--radius-sm);
+      background: var(--surface2); font-size: 14px; font-weight: 500;
+      border: 1.5px solid transparent; transition: all .15s;
+    }
+    .memo-type-btn.selected { border-color: var(--accent); color: var(--accent); background: rgba(134,239,172,0.1); }
+
+    /* ========== UTILS ========== */
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .section-title { font-size: 18px; font-weight: 700; }
+    .text-btn { font-size: 14px; color: var(--accent); font-weight: 500; }
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+    .badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: 700;
+    }
+    .badge.danger { background: var(--danger); color: white; }
+    .badge.success { background: var(--accent2); color: #0f0f0f; }
+    .loading { text-align: center; padding: 40px; color: var(--text3); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 2px; }
+    .tab-btn {
+      padding: 7px 16px; border-radius: 20px; font-size: 13px; font-weight: 500;
+      background: var(--surface2); color: var(--text3); white-space: nowrap;
+      border: 1.5px solid transparent; flex-shrink: 0;
+    }
+    .tab-btn.active { background: rgba(134,239,172,0.1); color: var(--accent); border-color: var(--accent); }
+
+    /* iOS safe area fix */
+    @supports (padding-top: env(safe-area-inset-top)) {
+      #header { padding-top: calc(env(safe-area-inset-top) + 12px); }
+    }
+
+    /* Scroll behavior */
+    .modal-sheet { scroll-behavior: smooth; }
+
+    /* Notification snackbar */
+    #snackbar {
+      position: fixed; bottom: calc(var(--safe-bottom) + 96px); left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface3); color: var(--text); padding: 12px 20px;
+      border-radius: 40px; font-size: 14px; font-weight: 500;
+      opacity: 0; transition: opacity .25s, transform .25s; z-index: 300;
+      pointer-events: none; white-space: nowrap;
+    }
+    #snackbar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Delete confirm */
+    .confirm-overlay {
+      position: fixed; inset: 0; z-index: 300;
+      background: rgba(0,0,0,0.8); display: flex;
+      align-items: center; justify-content: center; padding: 24px;
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .confirm-overlay.open { opacity: 1; pointer-events: auto; }
+    .confirm-box {
+      background: var(--surface); border-radius: var(--radius);
+      padding: 24px; max-width: 320px; width: 100%;
+    }
+    .confirm-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+    .confirm-text { font-size: 14px; color: var(--text2); margin-bottom: 20px; }
+    .confirm-actions { display: flex; gap: 10px; }
+    .confirm-btn { flex: 1; padding: 12px; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; }
+    .confirm-cancel { background: var(--surface2); color: var(--text); }
+    .confirm-danger { background: var(--danger); color: white; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <div id="header">
+    <div class="brand">My Plants</div>
+    <h1 id="header-title">Today</h1>
+  </div>
+
+  <!-- Main Content -->
+  <div id="main-content">
+    <!-- TODAY PAGE -->
+    <div class="page active" id="page-today">
+      <div class="today-header">
+        <div class="today-date" id="today-date-display"></div>
+        <div class="today-sub" id="today-sub-text"></div>
+      </div>
+      <div id="today-content"></div>
+    </div>
+
+    <!-- PLANTS PAGE -->
+    <div class="page" id="page-plants">
+      <div class="section-header">
+        <div class="section-title">植物一覧</div>
+        <button class="text-btn" onclick="showLocationsModal()">場所管理</button>
+      </div>
+      <div id="plants-content"></div>
+      <button class="fab" onclick="openAddPlantForm()">+</button>
+    </div>
+
+    <!-- LOG PAGE -->
+    <div class="page" id="page-log">
+      <div class="section-header">
+        <div class="section-title">ログ</div>
+      </div>
+      <div class="tabs" id="log-tabs">
+        <button class="tab-btn active" onclick="filterLog('all', this)">すべて</button>
+        <button class="tab-btn" onclick="filterLog('water', this)">水やり</button>
+        <button class="tab-btn" onclick="filterLog('repot', this)">植え替え</button>
+        <button class="tab-btn" onclick="filterLog('memo', this)">メモ</button>
+      </div>
+      <div id="log-content"></div>
+    </div>
+
+    <!-- MAP PAGE -->
+    <div class="page" id="page-map">
+      <div class="section-header">
+        <div class="section-title">種類マップ</div>
+      </div>
+      <div class="map-container">
+        <div id="species-chart">
+          <canvas id="map-canvas" style="display:block; width:100%;"></canvas>
+          <div class="chart-tooltip" id="chart-tooltip">
+            <div class="tooltip-name" id="tt-name"></div>
+            <div class="tooltip-line" id="tt-cold">耐寒温度: —</div>
+            <div class="tooltip-line" id="tt-water">水やり間隔: —</div>
+            <div class="tooltip-line" id="tt-count">所持株数: —</div>
+          </div>
+        </div>
+        <div class="map-axis-label">← 多湿を好む　　　　　乾燥を好む →</div>
+        <div style="text-align:center;font-size:11px;color:var(--text3);margin-top:2px;">X軸: 水やり間隔（日数）→ 長いほど乾燥に強い</div>
+        <div style="text-align:center;font-size:11px;color:var(--text3);">Y軸: 耐寒温度（℃）→ 低いほど耐寒性あり</div>
+      </div>
+      <div class="map-legend" id="map-legend"></div>
+      <div id="map-empty" class="empty-state" style="display:none;">
+        <div class="emoji">📍</div>
+        <p>種類ごとの耐寒温度と水やり間隔を登録するとマップに表示されます</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav id="bottom-nav">
+    <button class="nav-btn active" onclick="switchPage('today', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+      </svg>
+      <span>Today</span>
+    </button>
+    <button class="nav-btn" onclick="switchPage('plants', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M12 22V12M12 12C12 12 7 9 7 5a5 5 0 0110 0c0 4-5 7-5 7z"/>
+      </svg>
+      <span>植物</span>
+    </button>
+    <button class="nav-btn" onclick="switchPage('log', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+      </svg>
+      <span>ログ</span>
+    </button>
+    <button class="nav-btn" onclick="switchPage('map', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 5 8 12 8 12s8-7 8-12a8 8 0 00-8-8z"/>
+      </svg>
+      <span>マップ</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ========== PLANT DETAIL MODAL ========== -->
+<div class="modal-overlay" id="detail-modal" onclick="closeDetailOnOverlay(event)">
+  <div class="modal-sheet" id="detail-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="detail-modal-title">株の詳細</div>
+      <button class="modal-close" onclick="closeModal('detail-modal')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="detail-modal-body"></div>
+  </div>
+</div>
+
+<!-- ========== ADD/EDIT PLANT MODAL ========== -->
+<div class="modal-overlay" id="form-modal" onclick="closeFormOnOverlay(event)">
+  <div class="modal-sheet" id="form-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="form-modal-title">株を登録</div>
+      <button class="modal-close" onclick="closeModal('form-modal')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="form-modal-body"></div>
+  </div>
+</div>
+
+<!-- ========== MEMO MODAL ========== -->
+<div class="modal-overlay" id="memo-modal" onclick="closeMemoOnOverlay(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">記録を追加</div>
+      <button class="modal-close" onclick="closeModal('memo-modal')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="memo-modal-body"></div>
+  </div>
+</div>
+
+<!-- ========== LOCATIONS MODAL ========== -->
+<div class="modal-overlay" id="locations-modal" onclick="closeLocationsOnOverlay(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">管理場所</div>
+      <button class="modal-close" onclick="closeModal('locations-modal')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="locations-modal-body"></div>
+  </div>
+</div>
+
+<!-- ========== CONFIRM DIALOG ========== -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirm-title">削除しますか？</div>
+    <div class="confirm-text" id="confirm-text">この操作は取り消せません。</div>
+    <div class="confirm-actions">
+      <button class="confirm-btn confirm-cancel" onclick="closeConfirm()">キャンセル</button>
+      <button class="confirm-btn confirm-danger" id="confirm-ok-btn">削除</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SNACKBAR ========== -->
+<div id="snackbar"></div>
+
+<script>
+// ==================== DATABASE ====================
+const DB_KEY = 'bizarre_plants_v1';
+
+function getDB() {
+  const raw = localStorage.getItem(DB_KEY);
+  if (!raw) return { plants: [], logs: [], locations: ['屋内', '屋外'], photos: {} };
+  try { return JSON.parse(raw); } catch { return { plants: [], logs: [], locations: ['屋内', '屋外'], photos: {} }; }
+}
+
+function saveDB(db) {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+// ==================== DATE UTILS ====================
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  const [y, m, day] = d.split('-');
+  return `${y}年${parseInt(m)}月${parseInt(day)}日`;
+}
+
+function daysSince(dateStr) {
+  if (!dateStr) return null;
+  const diff = (new Date(today()) - new Date(dateStr)) / 86400000;
+  return Math.floor(diff);
+}
+
+function daysUntilWater(plant) {
+  if (!plant.lastWatered || !plant.waterFreq) return null;
+  const elapsed = daysSince(plant.lastWatered);
+  return plant.waterFreq - elapsed;
+}
+
+function isWaterDueToday(plant) {
+  if (!plant.waterFreq) return false;
+  if (!plant.lastWatered) return true;
+  const remaining = daysUntilWater(plant);
+  return remaining !== null && remaining <= 0;
+}
+
+function isWateredToday(plant) {
+  return plant.lastWatered === today();
+}
+
+// ==================== NAVIGATION ====================
+let currentPage = 'today';
+let currentLogFilter = 'all';
+
+function switchPage(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  btn.classList.add('active');
+  currentPage = page;
+  const titles = { today: 'Today', plants: '植物一覧', log: '記録ログ', map: '種類マップ' };
+  document.getElementById('header-title').textContent = titles[page];
+  renderPage(page);
+}
+
+function renderPage(page) {
+  if (page === 'today') renderToday();
+  else if (page === 'plants') renderPlants();
+  else if (page === 'log') renderLog();
+  else if (page === 'map') renderMap();
+}
+
+// ==================== TODAY PAGE ====================
+function renderToday() {
+  const db = getDB();
+  const d = new Date();
+  const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+  document.getElementById('today-date-display').textContent =
+    `${d.getMonth()+1}月${d.getDate()}日（${weekdays[d.getDay()]}）`;
+
+  const due = db.plants.filter(p => isWaterDueToday(p));
+  const done = due.filter(p => isWateredToday(p));
+  document.getElementById('today-sub-text').textContent =
+    due.length === 0 ? '水やりは必要ありません' :
+    `水やり: ${done.length}/${due.length} 完了`;
+
+  const urgent = db.plants.filter(p => {
+    if (!p.waterFreq || !p.lastWatered) return false;
+    const rem = daysUntilWater(p);
+    return rem !== null && rem < 0 && !isWateredToday(p);
+  });
+  const dueToday = db.plants.filter(p => {
+    if (!p.waterFreq) return false;
+    if (!p.lastWatered) return true;
+    const rem = daysUntilWater(p);
+    return rem !== null && rem === 0;
+  });
+
+  let html = '';
+
+  if (urgent.length > 0) {
+    html += `<div class="today-section-title">⚠️ 遅れています</div>`;
+    urgent.forEach(p => { html += waterCardHTML(p, db, true); });
+  }
+
+  if (dueToday.length > 0) {
+    html += `<div class="today-section-title">💧 今日水やりする株</div>`;
+    dueToday.forEach(p => { html += waterCardHTML(p, db, false); });
+  }
+
+  if (urgent.length === 0 && dueToday.length === 0) {
+    html += `<div class="empty-state">
+      <div class="emoji">🌿</div>
+      <p>今日は水やりの予定がありません</p>
+    </div>`;
+  }
+
+  if (done.length > 0) {
+    html += `<div class="today-section-title">✅ 完了</div>`;
+    done.forEach(p => { html += waterCardHTML(p, db, false); });
+  }
+
+  document.getElementById('today-content').innerHTML = html;
+}
+
+function waterCardHTML(plant, db, isUrgent) {
+  const done = isWateredToday(plant);
+  const elapsed = plant.lastWatered ? daysSince(plant.lastWatered) : null;
+  const thumb = getThumb(plant.id, db);
+  const rem = plant.waterFreq ? daysUntilWater(plant) : null;
+  let meta = plant.waterFreq ? `${plant.waterFreq}日ごと` : '頻度未設定';
+  if (elapsed !== null && !done) meta += ` / ${elapsed}日経過`;
+  let overdueHtml = '';
+  if (isUrgent && rem !== null) {
+    overdueHtml = `<div class="water-card-overdue">${Math.abs(rem)}日遅れ</div>`;
+  }
+  return `<div class="water-card ${done ? 'done' : ''} ${isUrgent && !done ? 'urgent' : ''}"
+    onclick="openPlantDetail('${plant.id}')">
+    <div class="water-card-thumb">${thumb}</div>
+    <div class="water-card-info">
+      <div class="water-card-name">${esc(plant.name)}</div>
+      <div class="water-card-meta">${esc(plant.species || '')} ${esc(plant.location || '')}</div>
+      <div class="water-card-meta">${meta}</div>
+      ${overdueHtml}
+    </div>
+    <button class="water-btn ${done ? 'done' : ''}" onclick="event.stopPropagation(); waterNow('${plant.id}')">
+      ${done ?
+        `<svg viewBox="0 0 24 24" fill="none" stroke="#0f0f0f" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>` :
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>`
+      }
+    </button>
+  </div>`;
+}
+
+function waterNow(plantId) {
+  const db = getDB();
+  const plant = db.plants.find(p => p.id === plantId);
+  if (!plant) return;
+  plant.lastWatered = today();
+  const log = { id: genId(), plantId, type: 'water', date: today(), note: '' };
+  db.logs.push(log);
+  saveDB(db);
+  showSnack('💧 水やりを記録しました');
+  renderToday();
+}
+
+// ==================== PLANTS PAGE ====================
+function getThumb(plantId, db) {
+  const photos = db.photos || {};
+  const plantPhotos = photos[plantId];
+  if (plantPhotos && plantPhotos.length > 0) {
+    const latest = plantPhotos.sort((a, b) => b.date.localeCompare(a.date))[0];
+    return `<img src="${latest.data}" alt="">`;
+  }
+  return '🌿';
+}
+
+function renderPlants() {
+  const db = getDB();
+  const locations = db.locations || [];
+  let html = '';
+
+  if (db.plants.length === 0) {
+    html = `<div class="empty-state">
+      <div class="emoji">🌱</div>
+      <p>まだ株が登録されていません<br>右下の＋ボタンから追加しましょう</p>
+    </div>`;
+    document.getElementById('plants-content').innerHTML = html;
+    return;
+  }
+
+  const grouped = {};
+  db.plants.forEach(p => {
+    const loc = p.location || '未分類';
+    if (!grouped[loc]) grouped[loc] = [];
+    grouped[loc].push(p);
+  });
+
+  const order = [...locations, '未分類'];
+  order.forEach(loc => {
+    const plants = grouped[loc];
+    if (!plants || plants.length === 0) return;
+    html += `<div class="location-group">
+      <div class="location-title">
+        📍 ${esc(loc)}
+        <span class="location-count">${plants.length}株</span>
+      </div>`;
+    plants.forEach(p => {
+      const thumb = getThumb(p.id, db);
+      const dueSoon = p.waterFreq && p.lastWatered && daysUntilWater(p) <= 1;
+      const due = isWaterDueToday(p);
+      html += `<div class="plant-card" onclick="openPlantDetail('${p.id}')">
+        <div class="plant-thumb">${thumb}</div>
+        <div class="plant-info">
+          <div class="plant-name">${esc(p.name)}</div>
+          <div class="plant-species">${esc(p.species || '—')}</div>
+          <div class="plant-tags">
+            ${p.waterFreq ? `<span class="tag water">💧 ${p.waterFreq}日</span>` : ''}
+            ${due && !isWateredToday(p) ? `<span class="tag" style="background:rgba(248,113,113,0.15);color:var(--danger)">今日水やり</span>` : ''}
+            ${p.coldTemp !== undefined && p.coldTemp !== '' ? `<span class="tag">🌡 ${p.coldTemp}℃</span>` : ''}
+          </div>
+        </div>
+        <svg class="plant-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  document.getElementById('plants-content').innerHTML = html;
+}
+
+// ==================== PLANT DETAIL ====================
+let currentDetailPlantId = null;
+
+function openPlantDetail(plantId) {
+  currentDetailPlantId = plantId;
+  renderDetailModal(plantId);
+  openModal('detail-modal');
+}
+
+function renderDetailModal(plantId) {
+  const db = getDB();
+  const plant = db.plants.find(p => p.id === plantId);
+  if (!plant) return;
+
+  document.getElementById('detail-modal-title').textContent = plant.name;
+
+  const photos = (db.photos || {})[plantId] || [];
+  const sortedPhotos = [...photos].sort((a, b) => b.date.localeCompare(a.date));
+
+  let heroHtml = '';
+  if (sortedPhotos.length > 0) {
+    heroHtml = `<div class="detail-hero"><img src="${sortedPhotos[0].data}" alt=""></div>`;
+  } else {
+    heroHtml = `<div class="detail-hero"><div class="detail-hero-empty">🌿</div></div>`;
+  }
+
+  const rem = plant.waterFreq ? daysUntilWater(plant) : null;
+  const waterStatus = isWateredToday(plant) ? '本日完了 ✅' :
+    rem === null ? '未設定' :
+    rem <= 0 ? `${Math.abs(rem)}日遅れ ⚠️` :
+    rem === 0 ? '今日！💧' : `あと${rem}日`;
+
+  const logs = (db.logs || []).filter(l => l.plantId === plantId)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  let logsHtml = '';
+  if (logs.length === 0) {
+    logsHtml = `<div style="color:var(--text3);font-size:13px;padding:8px 0;">記録なし</div>`;
+  } else {
+    logs.slice(0, 8).forEach(l => {
+      const colors = { water: '#86efac', memo: '#fbbf24', repot: '#a78bfa' };
+      const labels = { water: '水やり', memo: 'メモ', repot: '植え替え' };
+      logsHtml += `<div class="log-item">
+        <div class="log-dot" style="background:${colors[l.type] || '#86efac'}"></div>
+        <div>
+          <div class="log-type">${labels[l.type] || l.type}</div>
+          <div class="log-text">${l.note ? esc(l.note) : '—'}</div>
+          <div class="log-date">${formatDate(l.date)}</div>
+        </div>
+      </div>`;
+    });
+  }
+
+  let galleryHtml = '';
+  sortedPhotos.forEach(ph => {
+    galleryHtml += `<div class="gallery-item">
+      <img src="${ph.data}" alt="" onclick="openImageFull('${ph.id}', '${plantId}')">
+      <div class="gallery-item-date">${formatDate(ph.date)}</div>
+    </div>`;
+  });
+  galleryHtml += `<label class="gallery-add-btn">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>写真を追加</span>
+    <input type="file" accept="image/*" style="display:none" multiple onchange="addGrowthPhoto(event, '${plantId}')">
+  </label>`;
+
+  document.getElementById('detail-modal-body').innerHTML = `
+    ${heroHtml}
+    <div class="detail-name">${esc(plant.name)}</div>
+    <div class="detail-species">${esc(plant.species || '—')}</div>
+
+    <div class="detail-actions">
+      <button class="detail-action-btn primary" onclick="waterNow('${plant.id}'); renderDetailModal('${plant.id}')">
+        💧 水やり
+      </button>
+      <button class="detail-action-btn" onclick="openMemoModal('${plant.id}')">
+        📝 記録追加
+      </button>
+      <button class="detail-action-btn" onclick="closeModal('detail-modal'); openEditPlantForm('${plant.id}')">
+        ✏️ 編集
+      </button>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-stat">
+        <div class="detail-stat-val">${waterStatus}</div>
+        <div class="detail-stat-label">水やり状況</div>
+      </div>
+      <div class="detail-stat">
+        <div class="detail-stat-val">${plant.waterFreq ? plant.waterFreq + '日' : '—'}</div>
+        <div class="detail-stat-label">水やり頻度</div>
+      </div>
+      <div class="detail-stat">
+        <div class="detail-stat-val">${plant.coldTemp !== undefined && plant.coldTemp !== '' ? plant.coldTemp + '℃' : '—'}</div>
+        <div class="detail-stat-label">耐寒温度</div>
+      </div>
+      <div class="detail-stat">
+        <div class="detail-stat-val">${plant.lastWatered ? formatDate(plant.lastWatered).slice(5) : '—'}</div>
+        <div class="detail-stat-label">最終水やり</div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">スペック</div>
+      <div class="spec-row"><span class="spec-label">管理場所</span><span class="spec-val">${esc(plant.location || '—')}</span></div>
+      <div class="spec-row"><span class="spec-label">購入日</span><span class="spec-val">${formatDate(plant.purchaseDate)}</span></div>
+      <div class="spec-row"><span class="spec-label">購入場所</span><span class="spec-val">${esc(plant.purchasePlace || '—')}</span></div>
+      <div class="spec-row"><span class="spec-label">カテゴリ</span><span class="spec-val">${esc(plant.category || '—')}</span></div>
+      ${plant.notes ? `<div class="spec-row"><span class="spec-label">メモ</span><span class="spec-val" style="text-align:right;max-width:60%">${esc(plant.notes)}</span></div>` : ''}
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">成長記録</div>
+      <div class="gallery-scroll">${galleryHtml}</div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">最近の記録</div>
+      ${logsHtml}
+    </div>
+
+    <button class="form-delete" onclick="confirmDeletePlant('${plant.id}')">この株を削除</button>
+  `;
+}
+
+function addGrowthPhoto(event, plantId) {
+  const files = Array.from(event.target.files);
+  if (files.length === 0) return;
+  const db = getDB();
+  if (!db.photos) db.photos = {};
+  if (!db.photos[plantId]) db.photos[plantId] = [];
+
+  let loaded = 0;
+  files.forEach(file => {
+    if (db.photos[plantId].length >= 20) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      db.photos[plantId].push({ id: genId(), data: e.target.result, date: today() });
+      loaded++;
+      if (loaded === files.length) {
+        saveDB(db);
+        showSnack('📸 写真を追加しました');
+        renderDetailModal(plantId);
+        if (currentPage === 'plants') renderPlants();
+        if (currentPage === 'today') renderToday();
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function openImageFull(photoId, plantId) {
+  const db = getDB();
+  const photos = (db.photos || {})[plantId] || [];
+  const photo = photos.find(p => p.id === photoId);
+  if (!photo) return;
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.95);display:flex;align-items:center;justify-content:center;';
+  overlay.innerHTML = `
+    <img src="${photo.data}" style="max-width:100%;max-height:100%;object-fit:contain;">
+    <button onclick="this.parentElement.remove();document.body.style.overflow=''" style="position:absolute;top:calc(env(safe-area-inset-top)+16px);right:16px;width:44px;height:44px;background:rgba(255,255,255,0.15);border-radius:50%;color:white;font-size:20px;display:flex;align-items:center;justify-content:center;">✕</button>
+    <button onclick="deletePhoto('${photoId}','${plantId}',this.parentElement)" style="position:absolute;bottom:calc(env(safe-area-inset-bottom)+24px);left:50%;transform:translateX(-50%);background:rgba(248,113,113,0.8);color:white;padding:10px 24px;border-radius:20px;font-size:14px;font-weight:600;">削除</button>
+  `;
+  overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); }});
+  document.body.appendChild(overlay);
+}
+
+function deletePhoto(photoId, plantId, overlay) {
+  const db = getDB();
+  if (!db.photos || !db.photos[plantId]) return;
+  db.photos[plantId] = db.photos[plantId].filter(p => p.id !== photoId);
+  saveDB(db);
+  if (overlay) overlay.remove();
+  renderDetailModal(plantId);
+  showSnack('写真を削除しました');
+}
+
+// ==================== ADD/EDIT PLANT FORM ====================
+let editingPlantId = null;
+
+function openAddPlantForm() {
+  editingPlantId = null;
+  document.getElementById('form-modal-title').textContent = '株を登録';
+  renderPlantForm(null);
+  openModal('form-modal');
+}
+
+function openEditPlantForm(plantId) {
+  editingPlantId = plantId;
+  const db = getDB();
+  const plant = db.plants.find(p => p.id === plantId);
+  document.getElementById('form-modal-title').textContent = '株を編集';
+  renderPlantForm(plant);
+  openModal('form-modal');
+}
+
+function renderPlantForm(plant) {
+  const db = getDB();
+  const locations = db.locations || [];
+  const categories = ['アガベ', 'ビカクシダ', 'ユーフォルビア', 'サボテン', 'パキポディウム', 'アロエ', 'ハオルチア', 'セダム', 'エケベリア', 'その他'];
+
+  const locChips = locations.map(loc => {
+    const sel = plant && plant.location === loc;
+    return `<button type="button" class="location-chip ${sel ? 'selected' : ''}" onclick="selectLocation(this, '${esc(loc)}')">${esc(loc)}</button>`;
+  }).join('');
+
+  document.getElementById('form-modal-body').innerHTML = `
+    <form onsubmit="savePlant(event)">
+      <div class="form-section">
+        <div class="form-section-title">基本情報</div>
+        <div class="form-group">
+          <label class="form-label">株の名前 *</label>
+          <input class="form-input" name="name" placeholder="例: アガベ チタノタ" required value="${esc(plant?.name || '')}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">種類・学名</label>
+          <input class="form-input" name="species" placeholder="例: Agave titanota" value="${esc(plant?.species || '')}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">カテゴリ</label>
+          <select class="form-select" name="category">
+            <option value="">選択してください</option>
+            ${categories.map(c => `<option value="${c}" ${plant?.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">管理場所</div>
+        <div class="location-chips" id="loc-chips">
+          ${locChips}
+        </div>
+        <input type="hidden" name="location" id="location-input" value="${esc(plant?.location || '')}">
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">水やり・環境</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">水やり頻度（日）</label>
+            <input class="form-input" name="waterFreq" type="number" min="1" max="365" placeholder="例: 7" value="${plant?.waterFreq || ''}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">耐寒温度（℃）</label>
+            <input class="form-input" name="coldTemp" type="number" min="-30" max="20" step="0.5" placeholder="例: 5" value="${plant?.coldTemp !== undefined ? plant.coldTemp : ''}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">最終水やり日</label>
+          <input class="form-input" name="lastWatered" type="date" value="${plant?.lastWatered || today()}">
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">購入情報</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">購入日</label>
+            <input class="form-input" name="purchaseDate" type="date" value="${plant?.purchaseDate || ''}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">購入場所</label>
+            <input class="form-input" name="purchasePlace" placeholder="例: 〇〇ナーセリー" value="${esc(plant?.purchasePlace || '')}">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">メモ</div>
+        <div class="form-group">
+          <textarea class="form-input" name="notes" rows="3" placeholder="特記事項など...">${esc(plant?.notes || '')}</textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="form-submit">${plant ? '保存する' : '登録する'}</button>
+    </form>
+  `;
+}
+
+function selectLocation(btn, loc) {
+  document.querySelectorAll('#loc-chips .location-chip').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('location-input').value = loc;
+}
+
+function savePlant(event) {
+  event.preventDefault();
+  const form = event.target;
+  const data = Object.fromEntries(new FormData(form));
+  const db = getDB();
+
+  if (editingPlantId) {
+    const plant = db.plants.find(p => p.id === editingPlantId);
+    if (plant) {
+      Object.assign(plant, {
+        name: data.name, species: data.species, category: data.category,
+        location: data.location, waterFreq: data.waterFreq ? parseInt(data.waterFreq) : null,
+        coldTemp: data.coldTemp !== '' ? parseFloat(data.coldTemp) : '',
+        lastWatered: data.lastWatered || null,
+        purchaseDate: data.purchaseDate || '', purchasePlace: data.purchasePlace,
+        notes: data.notes
+      });
+    }
+    showSnack('✅ 株情報を更新しました');
+  } else {
+    const plant = {
+      id: genId(), name: data.name, species: data.species, category: data.category,
+      location: data.location, waterFreq: data.waterFreq ? parseInt(data.waterFreq) : null,
+      coldTemp: data.coldTemp !== '' ? parseFloat(data.coldTemp) : '',
+      lastWatered: data.lastWatered || null,
+      purchaseDate: data.purchaseDate || '', purchasePlace: data.purchasePlace,
+      notes: data.notes, createdAt: today()
+    };
+    db.plants.push(plant);
+    showSnack('🌿 株を登録しました');
+  }
+
+  saveDB(db);
+  closeModal('form-modal');
+  renderPlants();
+  renderToday();
+}
+
+function confirmDeletePlant(plantId) {
+  const db = getDB();
+  const plant = db.plants.find(p => p.id === plantId);
+  if (!plant) return;
+  showConfirm(
+    `「${plant.name}」を削除`,
+    'すべての記録・写真も削除されます。この操作は取り消せません。',
+    () => {
+      deletePlant(plantId);
+    }
+  );
+}
+
+function deletePlant(plantId) {
+  const db = getDB();
+  db.plants = db.plants.filter(p => p.id !== plantId);
+  db.logs = (db.logs || []).filter(l => l.plantId !== plantId);
+  if (db.photos) delete db.photos[plantId];
+  saveDB(db);
+  closeModal('detail-modal');
+  closeConfirm();
+  renderPlants();
+  renderToday();
+  showSnack('削除しました');
+}
+
+// ==================== MEMO MODAL ====================
+let memoPlantId = null;
+let memoType = 'memo';
+
+function openMemoModal(plantId) {
+  memoPlantId = plantId;
+  memoType = 'memo';
+  renderMemoModal();
+  openModal('memo-modal');
+}
+
+function renderMemoModal() {
+  document.getElementById('memo-modal-body').innerHTML = `
+    <div class="memo-type-row">
+      <button type="button" class="memo-type-btn ${memoType === 'memo' ? 'selected' : ''}" onclick="setMemoType('memo', this)">📝 メモ</button>
+      <button type="button" class="memo-type-btn ${memoType === 'repot' ? 'selected' : ''}" onclick="setMemoType('repot', this)">🪴 植え替え</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">日付</label>
+      <input class="form-input" id="memo-date" type="date" value="${today()}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">内容</label>
+      <textarea class="form-input" id="memo-note" rows="4" placeholder="記録内容を入力..."></textarea>
+    </div>
+    <button class="form-submit" onclick="saveMemo()">保存する</button>
+  `;
+}
+
+function setMemoType(type, btn) {
+  memoType = type;
+  document.querySelectorAll('.memo-type-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function saveMemo() {
+  const db = getDB();
+  const note = document.getElementById('memo-note').value.trim();
+  const date = document.getElementById('memo-date').value;
+  const log = { id: genId(), plantId: memoPlantId, type: memoType, date, note };
+  db.logs.push(log);
+  saveDB(db);
+  closeModal('memo-modal');
+  if (currentDetailPlantId === memoPlantId) renderDetailModal(memoPlantId);
+  showSnack('記録を追加しました');
+  if (currentPage === 'log') renderLog();
+}
+
+// ==================== LOCATIONS MODAL ====================
+function showLocationsModal() {
+  renderLocationsModal();
+  openModal('locations-modal');
+}
+
+function renderLocationsModal() {
+  const db = getDB();
+  const locations = db.locations || [];
+  let items = locations.map(loc => {
+    const count = db.plants.filter(p => p.location === loc).length;
+    return `<div class="loc-item">
+      <div>
+        <div class="loc-item-name">${esc(loc)}</div>
+        <div class="loc-item-count">${count}株</div>
+      </div>
+      <button class="loc-delete-btn" onclick="deleteLocation('${esc(loc)}')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>`;
+  }).join('');
+
+  document.getElementById('locations-modal-body').innerHTML = `
+    ${items || '<div class="empty-state" style="padding:24px 0"><p>場所が登録されていません</p></div>'}
+    <div class="add-loc-row">
+      <input class="add-loc-input" id="new-loc-input" placeholder="新しい場所名" maxlength="20">
+      <button class="add-loc-btn" onclick="addLocation()">追加</button>
+    </div>
+  `;
+}
+
+function addLocation() {
+  const input = document.getElementById('new-loc-input');
+  const name = input.value.trim();
+  if (!name) return;
+  const db = getDB();
+  if (db.locations.includes(name)) { showSnack('すでに存在する場所名です'); return; }
+  db.locations.push(name);
+  saveDB(db);
+  input.value = '';
+  renderLocationsModal();
+  showSnack('場所を追加しました');
+}
+
+function deleteLocation(loc) {
+  const db = getDB();
+  const count = db.plants.filter(p => p.location === loc).length;
+  if (count > 0) {
+    showSnack(`${count}株が登録されているため削除できません`);
+    return;
+  }
+  db.locations = db.locations.filter(l => l !== loc);
+  saveDB(db);
+  renderLocationsModal();
+  showSnack('場所を削除しました');
+}
+
+// ==================== LOG PAGE ====================
+function renderLog() {
+  const db = getDB();
+  const logs = (db.logs || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+  const filtered = currentLogFilter === 'all' ? logs : logs.filter(l => l.type === currentLogFilter);
+
+  if (filtered.length === 0) {
+    document.getElementById('log-content').innerHTML = `<div class="empty-state"><div class="emoji">📋</div><p>記録がありません</p></div>`;
+    return;
+  }
+
+  const typeLabels = { water: '水やり', memo: 'メモ', repot: '植え替え' };
+  let html = filtered.map(log => {
+    const plant = db.plants.find(p => p.id === log.plantId);
+    return `<div class="log-page-item" onclick="${plant ? `openPlantDetail('${plant.id}')` : ''}">
+      <div class="log-page-header">
+        <div class="log-page-plant">${plant ? esc(plant.name) : '削除済み'}</div>
+        <div class="log-page-date">${formatDate(log.date)}</div>
+      </div>
+      <span class="log-page-type ${log.type}">${typeLabels[log.type] || log.type}</span>
+      ${log.note ? `<div class="log-page-note">${esc(log.note)}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  document.getElementById('log-content').innerHTML = html;
+}
+
+function filterLog(type, btn) {
+  currentLogFilter = type;
+  document.querySelectorAll('#log-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLog();
+}
+
+// ==================== MAP PAGE ====================
+const COLORS = ['#86efac','#67e8f9','#fbbf24','#f9a8d4','#a78bfa','#fb923c','#60a5fa','#4ade80','#e879f9','#f472b6'];
+
+function renderMap() {
+  const db = getDB();
+  const plants = db.plants || [];
+
+  // Deduplicate by species
+  const speciesMap = {};
+  plants.forEach(p => {
+    const key = p.species || p.name;
+    if (!speciesMap[key]) {
+      speciesMap[key] = { name: p.name, species: p.species || p.name, coldTemp: p.coldTemp, waterFreq: p.waterFreq, count: 0 };
+    }
+    speciesMap[key].count++;
+  });
+
+  const species = Object.values(speciesMap).filter(s =>
+    (s.waterFreq !== null && s.waterFreq !== undefined && s.waterFreq !== '') &&
+    (s.coldTemp !== null && s.coldTemp !== undefined && s.coldTemp !== '')
+  );
+
+  const legend = document.getElementById('map-legend');
+  const mapEmpty = document.getElementById('map-empty');
+  const canvas = document.getElementById('map-canvas');
+
+  if (species.length === 0) {
+    canvas.style.display = 'none';
+    mapEmpty.style.display = 'block';
+    legend.innerHTML = '';
+    return;
+  }
+
+  canvas.style.display = 'block';
+  mapEmpty.style.display = 'none';
+
+  const container = document.getElementById('species-chart');
+  const W = container.offsetWidth;
+  const H = Math.min(W, 340);
+  const PAD = { top: 24, right: 24, bottom: 40, left: 48 };
+  const plotW = W - PAD.left - PAD.right;
+  const plotH = H - PAD.top - PAD.bottom;
+
+  canvas.width = W * window.devicePixelRatio;
+  canvas.height = H * window.devicePixelRatio;
+  canvas.style.height = H + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+  const waterVals = species.map(s => parseFloat(s.waterFreq));
+  const coldVals = species.map(s => parseFloat(s.coldTemp));
+  const minW = Math.min(...waterVals) - 2, maxW = Math.max(...waterVals) + 2;
+  const minC = Math.min(...coldVals) - 2, maxC = Math.max(...coldVals) + 2;
+
+  function px(w, c) {
+    const x = PAD.left + ((w - minW) / (maxW - minW || 1)) * plotW;
+    const y = PAD.top + (1 - (c - minC) / (maxC - minC || 1)) * plotH;
+    return [x, y];
+  }
+
+  // Background
+  ctx.fillStyle = '#2c2c2e';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = '#3a3a3c';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = PAD.top + (plotH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + plotW, y); ctx.stroke();
+    const x = PAD.left + (plotW / 4) * i;
+    ctx.beginPath(); ctx.moveTo(x, PAD.top); ctx.lineTo(x, PAD.top + plotH); ctx.stroke();
+  }
+
+  // Axes labels
+  ctx.fillStyle = '#71717a';
+  ctx.font = `${10 * window.devicePixelRatio / window.devicePixelRatio}px -apple-system, sans-serif`;
+  ctx.textAlign = 'center';
+  for (let i = 0; i <= 4; i++) {
+    const w = minW + ((maxW - minW) / 4) * i;
+    const [x, ] = px(w, minC);
+    ctx.fillText(Math.round(w) + '日', x, H - 8);
+  }
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const c = minC + ((maxC - minC) / 4) * i;
+    const [, y] = px(minW, c);
+    ctx.fillText(Math.round(c) + '℃', PAD.left - 6, y + 4);
+  }
+
+  // Axis labels
+  ctx.fillStyle = '#a1a1aa';
+  ctx.textAlign = 'center';
+  ctx.fillText('水やり間隔（日）', PAD.left + plotW / 2, H - 2);
+
+  // Dots
+  const dotData = [];
+  species.forEach((s, i) => {
+    const color = COLORS[i % COLORS.length];
+    const [x, y] = px(parseFloat(s.waterFreq), parseFloat(s.coldTemp));
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = color + '33';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    dotData.push({ x, y, s, color });
+  });
+
+  // Tooltip
+  const tooltip = document.getElementById('chart-tooltip');
+  canvas.ontouchstart = canvas.onmousemove = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const mx = clientX - rect.left;
+    const my = clientY - rect.top;
+    let hit = null;
+    let minDist = 20;
+    dotData.forEach(d => {
+      const dist = Math.hypot(d.x - mx, d.y - my);
+      if (dist < minDist) { minDist = dist; hit = d; }
+    });
+    if (hit) {
+      document.getElementById('tt-name').textContent = hit.s.species;
+      document.getElementById('tt-cold').textContent = `耐寒温度: ${hit.s.coldTemp}℃`;
+      document.getElementById('tt-water').textContent = `水やり間隔: ${hit.s.waterFreq}日`;
+      document.getElementById('tt-count').textContent = `所持株数: ${hit.s.count}株`;
+      let tx = hit.x + 12, ty = hit.y - 10;
+      if (tx + 160 > W) tx = hit.x - 160;
+      if (ty < 0) ty = hit.y + 10;
+      tooltip.style.left = tx + 'px';
+      tooltip.style.top = ty + 'px';
+      tooltip.classList.add('visible');
+    } else {
+      tooltip.classList.remove('visible');
+    }
+  };
+  canvas.ontouchend = () => tooltip.classList.remove('visible');
+
+  // Legend
+  legend.innerHTML = species.map((s, i) =>
+    `<div class="map-legend-item">
+      <div class="legend-dot" style="background:${COLORS[i % COLORS.length]}"></div>
+      ${esc(s.species)}
+    </div>`
+  ).join('');
+}
+
+// ==================== MODAL UTILS ====================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+  if (id === 'detail-modal') currentDetailPlantId = null;
+}
+
+function closeDetailOnOverlay(e) { if (e.target === document.getElementById('detail-modal')) closeModal('detail-modal'); }
+function closeFormOnOverlay(e) { if (e.target === document.getElementById('form-modal')) closeModal('form-modal'); }
+function closeMemoOnOverlay(e) { if (e.target === document.getElementById('memo-modal')) closeModal('memo-modal'); }
+function closeLocationsOnOverlay(e) { if (e.target === document.getElementById('locations-modal')) closeModal('locations-modal'); }
+
+// ==================== CONFIRM ====================
+let confirmCallback = null;
+function showConfirm(title, text, cb) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-text').textContent = text;
+  confirmCallback = cb;
+  document.getElementById('confirm-ok-btn').onclick = () => { if (confirmCallback) confirmCallback(); };
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+function closeConfirm() {
+  document.getElementById('confirm-overlay').classList.remove('open');
+  confirmCallback = null;
+}
+
+// ==================== SNACKBAR ====================
+let snackTimer = null;
+function showSnack(msg) {
+  const el = document.getElementById('snackbar');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (snackTimer) clearTimeout(snackTimer);
+  snackTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ==================== ESCAPE HTML ====================
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ==================== INIT ====================
+function init() {
+  const db = getDB();
+  if (!db.locations) { db.locations = ['屋内', '屋外']; saveDB(db); }
+  renderToday();
+  // Register Service Worker for PWA
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+init();
+</script>
+</body>
+</html>
